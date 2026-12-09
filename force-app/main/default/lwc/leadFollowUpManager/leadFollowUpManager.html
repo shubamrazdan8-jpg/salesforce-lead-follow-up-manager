@@ -1,0 +1,41 @@
+<template>
+    <lightning-card title="Lead Follow-up Manager" icon-name="standard:lead">
+        <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+            <lightning-input
+                type="search"
+                label="Search Leads"
+                placeholder="Search name, company, or email"
+                value={searchKey}
+                onchange={handleSearchChange}>
+            </lightning-input>
+        </div>
+
+        <template if:true={isLoading}>
+            <lightning-spinner alternative-text="Loading Leads" size="small"></lightning-spinner>
+        </template>
+
+        <template if:true={errorMessage}>
+            <div class="slds-p-horizontal_medium slds-text-color_error" role="alert">
+                {errorMessage}
+            </div>
+        </template>
+
+        <template if:true={hasLeads}>
+            <div class="slds-p-horizontal_medium slds-p-bottom_medium">
+                <lightning-datatable
+                    key-field="Id"
+                    data={leads}
+                    columns={columns}
+                    onrowaction={handleRowAction}
+                    hide-checkbox-column>
+                </lightning-datatable>
+            </div>
+        </template>
+
+        <template if:false={hasLeads}>
+            <template if:false={isLoading}>
+                <div class="slds-p-around_medium slds-text-color_weak">No Leads found.</div>
+            </template>
+        </template>
+    </lightning-card>
+</template>
