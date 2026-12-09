@@ -1,8 +1,9 @@
-import { LightningElement, wire } from 'lwc';
-import { refreshApex } from '@salesforce/apex';
+import { LightningElement } from 'lwc';
 import { ShowToastEvent } from 'lightning/platformShowToastEvent';
-import getLeads from '@salesforce/apex/LeadFollowUpController.getLeads';
+import getLeadsPage from '@salesforce/apex/LeadFollowUpController.getLeadsPage';
 import updateLeadStatus from '@salesforce/apex/LeadFollowUpController.updateLeadStatus';
+
+const PAGE_SIZE = 25;
 
 const COLUMNS = [
     { label: 'Name', fieldName: 'Name', type: 'text' },
@@ -26,30 +27,72 @@ export default class LeadFollowUpManager extends LightningElement {
     searchKey = '';
     errorMessage;
     isLoading = true;
-    wiredLeadsResult;
+    isLoadingMore = false;
+    hasMore = false;
+    cursorCreatedDate;
+    cursorId;
+    requestSequence = 0;
 
-    @wire(getLeads, { searchKey: '$searchKey' })
-    wiredLeads(result) {
-        this.wiredLeadsResult = result;
-        const { data, error } = result;
-        if (data) {
-            this.leads = data;
-            this.errorMessage = undefined;
-            this.isLoading = false;
-        } else if (error) {
-            this.leads = [];
-            this.errorMessage = this.reduceError(error);
-            this.isLoading = false;
-        }
+    connectedCallback() {
+        this.loadPage(true);
     }
 
     get hasLeads() {
         return this.leads.length > 0;
     }
 
+    get showEmptyState() {
+        return !this.isLoading && !this.hasLeads && !this.errorMessage;
+    }
+
+    async loadPage(reset = false) {
+        if (!reset && (this.isLoading || this.isLoadingMore || !this.hasMore)) return;
+
+        const requestId = ++this.requestSequence;
+        if (reset) {
+            this.isLoading = true;
+            this.isLoadingMore = false;
+            this.leads = [];
+            this.cursorCreatedDate = undefined;
+            this.cursorId = undefined;
+            this.hasMore = false;
+        } else {
+            this.isLoadingMore = true;
+        }
+        this.errorMessage = undefined;
+
+        try {
+            const page = await getLeadsPage({
+                searchKey: this.searchKey,
+                cursorCreatedDate: this.cursorCreatedDate || null,
+                cursorId: this.cursorId || null,
+                requestedPageSize: PAGE_SIZE
+            });
+            if (requestId !== this.requestSequence) return;
+
+            this.leads = reset ? page.records : [...this.leads, ...page.records];
+            this.cursorCreatedDate = page.nextCreatedDate;
+            this.cursorId = page.nextId;
+            this.hasMore = page.hasMore;
+        } catch (error) {
+            if (requestId === this.requestSequence) {
+                this.errorMessage = this.reduceError(error);
+            }
+        } finally {
+            if (requestId === this.requestSequence) {
+                this.isLoading = false;
+                this.isLoadingMore = false;
+            }
+        }
+    }
+
     handleSearchChange(event) {
-        this.isLoading = true;
         this.searchKey = event.target.value;
+        this.loadPage(true);
+    }
+
+    handleLoadMore() {
+        this.loadPage(false);
     }
 
     async handleRowAction(event) {
@@ -66,16 +109,15 @@ export default class LeadFollowUpManager extends LightningElement {
                 message: `${event.detail.row.Name} is now Qualified.`,
                 variant: 'success'
             }));
-            await refreshApex(this.wiredLeadsResult);
+            await this.loadPage(true);
         } catch (error) {
             this.errorMessage = this.reduceError(error);
+            this.isLoading = false;
             this.dispatchEvent(new ShowToastEvent({
                 title: 'Update failed',
                 message: this.errorMessage,
                 variant: 'error'
             }));
-        } finally {
-            this.isLoading = false;
         }
     }
 
