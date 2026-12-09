@@ -14,7 +14,7 @@ jest.mock(
     { virtual: true }
 );
 
-const flushPromises = () => new Promise(setImmediate);
+const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
 
 const firstLead = {
     Id: '00Q000000000001AAA',
