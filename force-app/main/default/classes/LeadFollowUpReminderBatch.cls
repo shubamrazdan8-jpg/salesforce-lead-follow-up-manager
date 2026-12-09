@@ -1,5 +1,5 @@
 public with sharing class LeadFollowUpReminderBatch
-    implements Database.Batchable<SObject>, Database.Stateful {
+    implements Database.Batchable<Lead>, Database.Stateful {
 
     private Integer publishedCount = 0;
 
@@ -29,9 +29,7 @@ public with sharing class LeadFollowUpReminderBatch
         if (!eventsToPublish.isEmpty()) {
             List<Database.SaveResult> results = EventBus.publish(eventsToPublish);
             for (Database.SaveResult result : results) {
-                if (result.isSuccess()) {
-                    publishedCount++;
-                }
+                if (result.isSuccess()) publishedCount++;
             }
         }
     }
