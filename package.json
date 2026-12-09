@@ -1,0 +1,12 @@
+{
+  "name": "salesforce-lead-follow-up-manager",
+  "private": true,
+  "scripts": {
+    "test:lwc": "sfdx-lwc-jest",
+    "test:lwc:watch": "sfdx-lwc-jest --watch",
+    "test:lwc:coverage": "sfdx-lwc-jest --coverage"
+  },
+  "devDependencies": {
+    "@salesforce/sfdx-lwc-jest": "^7.0.0"
+  }
+}
