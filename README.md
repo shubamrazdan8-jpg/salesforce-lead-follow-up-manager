@@ -8,9 +8,10 @@ A hands-on Salesforce DX practice project built with Apex and Lightning Web Comp
 - Display results in an LWC datatable with server-side keyset pagination.
 - Update a Lead to Qualified.
 - Use a sharing-aware Apex controller, user-mode SOQL, and user-mode DML.
-- Unit tests for Apex search, pagination, and status updates.
+- Apex tests for search, pagination, input validation, and status updates.
 - Batch Apex that publishes a custom Platform Event for stale Leads.
-- Jest tests for the LWC's initial load, pagination, and status update.
+- Jest tests for initial load, search, pagination, and the status update action.
+- GitHub Actions workflow to run the LWC Jest suite on pushes and pull requests.
 
 ## Prerequisites
 
@@ -67,6 +68,7 @@ force-app/main/default/
   lwc/leadFollowUpManager/
     __tests__/
   objects/Lead_Follow_Up_Alert__e/
+.github/workflows/
 docs/
 package.json
 sfdx-project.json
