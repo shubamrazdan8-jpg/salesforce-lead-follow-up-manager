@@ -20,7 +20,7 @@ public with sharing class LeadFollowUpController {
 
         if (cursorCreatedDate == null) {
             fetched = [
-                SELECT Id, Name, Company, Email, Status, Rating, LastActivityDate, CreatedDate
+                SELECT Id, Name, Company, Email, Status, CreatedDate
                 FROM Lead
                 WHERE Name LIKE :term
                    OR Company LIKE :term
@@ -31,7 +31,7 @@ public with sharing class LeadFollowUpController {
             ];
         } else {
             fetched = [
-                SELECT Id, Name, Company, Email, Status, Rating, LastActivityDate, CreatedDate
+                SELECT Id, Name, Company, Email, Status, CreatedDate
                 FROM Lead
                 WHERE (Name LIKE :term OR Company LIKE :term OR Email LIKE :term)
                   AND (CreatedDate < :cursorCreatedDate
@@ -44,9 +44,7 @@ public with sharing class LeadFollowUpController {
 
         LeadFollowUpPage page = new LeadFollowUpPage();
         page.hasMore = fetched.size() > pageSize;
-        if (page.hasMore) {
-            fetched.remove(pageSize);
-        }
+        if (page.hasMore) fetched.remove(pageSize);
 
         page.records = fetched;
         if (page.hasMore && !fetched.isEmpty()) {
