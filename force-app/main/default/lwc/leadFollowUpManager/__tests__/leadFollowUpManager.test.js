@@ -52,6 +52,34 @@ describe('c-lead-follow-up-manager', () => {
         expect(getLeadsPage).toHaveBeenCalledTimes(1);
     });
 
+    it('reloads the first page when the search term changes', async () => {
+        getLeadsPage.mockResolvedValue({
+            records: [firstLead],
+            hasMore: false,
+            nextCreatedDate: null,
+            nextId: null
+        });
+
+        const element = createElement('c-lead-follow-up-manager', {
+            is: LeadFollowUpManager
+        });
+        document.body.appendChild(element);
+        await flushPromises();
+
+        const search = element.shadowRoot.querySelector('lightning-input');
+        search.value = 'Northwind';
+        search.dispatchEvent(new CustomEvent('change'));
+        await flushPromises();
+
+        expect(getLeadsPage).toHaveBeenLastCalledWith({
+            searchKey: 'Northwind',
+            cursorCreatedDate: null,
+            cursorId: null,
+            requestedPageSize: 25
+        });
+        expect(getLeadsPage).toHaveBeenCalledTimes(2);
+    });
+
     it('loads the next page when the datatable requests more rows', async () => {
         getLeadsPage
             .mockResolvedValueOnce({
