@@ -1,23 +1,25 @@
 # Salesforce Lead Follow-up Manager
 
-A hands-on Salesforce DX learning project built with Apex and Lightning Web Components (LWC). It is designed for practice and portfolio demonstration; it contains only synthetic demo data and no employer code or customer data.
+A hands-on Salesforce DX practice project built with Apex and Lightning Web Components (LWC). It uses synthetic sample records only; it contains no employer code or customer data.
 
 ## Features
 
 - Search Leads by name, company, or email.
-- Display Leads in an LWC datatable.
+- Display results in an LWC datatable with server-side keyset pagination.
 - Update a Lead to Qualified.
-- Apex controller uses sharing-aware access, user-mode SOQL and user-mode DML.
-- Test class covers search and status updates.
-- Follow-on learning examples: Batch Apex and Platform Events (see `docs/advanced-patterns.md`).
+- Use a sharing-aware Apex controller, user-mode SOQL, and user-mode DML.
+- Unit tests for Apex search, pagination, and status updates.
+- Batch Apex that publishes a custom Platform Event for stale Leads.
+- Jest tests for the LWC's initial load, pagination, and status update.
 
 ## Prerequisites
 
 - Salesforce CLI (`sf`)
 - A Salesforce Developer Edition org or Trailhead Playground
+- Node.js LTS and npm for Jest tests
 - Standard Lead object access
 
-## Deploy
+## Deploy to a Salesforce org
 
 ```bash
 sf org login web --alias practice-org
@@ -26,30 +28,50 @@ sf project deploy start --target-org practice-org
 
 In Lightning App Builder, add **Lead Follow-up Manager** to a Home Page or App Page and activate the page.
 
-## Run Apex tests
+Run Apex tests:
 
 ```bash
-sf apex run test --target-org practice-org --class-names LeadFollowUpControllerTest --result-format human --code-coverage
+sf apex run test --target-org practice-org --class-names LeadFollowUpControllerTest,LeadFollowUpReminderBatchTest --result-format human --code-coverage
 ```
 
-## Project layout
+## Run LWC Jest tests
+
+```bash
+npm install
+npm run test:lwc
+```
+
+To watch tests while developing:
+
+```bash
+npm run test:lwc:watch
+```
+
+## Run the Batch Apex example
+
+After deploying the custom Platform Event and Apex classes, run from Execute Anonymous:
+
+```apex
+Database.executeBatch(new LeadFollowUpReminderBatch(), 100);
+```
+
+The batch publishes an alert event for Leads with Status = New that have not been modified for at least seven days. It does not update Leads or send emails.
+
+See [docs/advanced-patterns.md](docs/advanced-patterns.md) for how pagination, Batch Apex, Platform Events, and tests work.
+
+## Project structure
 
 ```
 force-app/main/default/
   classes/
   lwc/leadFollowUpManager/
+    __tests__/
   objects/Lead_Follow_Up_Alert__e/
 docs/
+package.json
+sfdx-project.json
 ```
 
-## Security notes
+## Security and limitations
 
-This project demonstrates a few Salesforce security patterns, but it is not a complete production security review. Test with users who have different object, field, and record access. Do not add real personal data, credentials, tokens, or employer code.
-
-## Next practice tasks
-
-1. Add server-side pagination and Lead Status filters.
-2. Add an LWC Jest test for search and row actions.
-3. Add a scheduled batch job and verify its behavior in a sandbox.
-4. Add a subscriber for the demo Platform Event.
-5. Add permission sets and negative security tests.
+This is a learning project, not production-ready software. The controller uses user-mode operations, but the project has not been tested against a live org or reviewed for every org-specific permission and validation rule. Test with users who have different object, field, and record access. Do not add real personal data, credentials, tokens, or employer code.
