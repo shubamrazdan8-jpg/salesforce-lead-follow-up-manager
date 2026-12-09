@@ -1,10 +1,16 @@
-# Advanced Apex Practice Patterns
+# Advanced Apex and LWC Practice Patterns
 
-These examples are design exercises. Deploy and test them in a Developer Edition org before relying on them.
+These examples are learning exercises. Deploy them to a Developer Edition org or sandbox and run the tests before relying on them.
 
-## 1. Batch Apex
+## 1. Server-side keyset pagination
 
-`LeadFollowUpReminderBatch` demonstrates a batch that finds old Leads still in the New status and publishes a Platform Event for each matching record. It does not send email or change Lead data.
+`LeadFollowUpController.getLeadsPage` returns a page of up to 25 Leads by default (maximum 100). It sorts by `CreatedDate DESC, Id DESC` and returns a cursor made of the last row's CreatedDate and Id. The next request uses that cursor to continue after the last displayed row.
+
+This avoids using a large OFFSET for deep pages. The stable Id tie-breaker prevents records with equal CreatedDate values from being skipped or repeated during paging. The example is still subject to records changing while a user is paging.
+
+## 2. Batch Apex and Platform Events
+
+`LeadFollowUpReminderBatch` finds Leads with Status = New and LastModifiedDate at least seven days old. For each Lead in its scope, it publishes a `Lead_Follow_Up_Alert__e` event. It does not update the Lead or send an email.
 
 Run from Execute Anonymous:
 
@@ -12,18 +18,32 @@ Run from Execute Anonymous:
 Database.executeBatch(new LeadFollowUpReminderBatch(), 100);
 ```
 
-## 2. Platform Events
+The custom Platform Event has these fields:
+- `Lead_Id__c` — Text (18)
+- `Lead_Name__c` — Text (255)
+- `Reason__c` — Text (255)
 
-The project defines a custom Platform Event named `Lead_Follow_Up_Alert__e` with fields:
-- `Lead_Id__c` (Text 18)
-- `Lead_Name__c` (Text 255)
-- `Reason__c` (Text 255)
+The event is published after commit. For a production solution, add a Flow or Apex subscriber, delivery monitoring, retry/error handling, and an explicit plan for replay and duplicate handling.
 
-The batch publishes this event. A production project should add an event subscriber (Apex trigger or Flow), retry/error handling, monitoring, and an explicit event replay strategy where needed.
+## 3. Tests
 
-## 3. Pagination and Jest
+Apex tests:
+```bash
+sf apex run test --target-org practice-org --class-names LeadFollowUpControllerTest,LeadFollowUpReminderBatchTest --result-format human --code-coverage
+```
 
-Suggested next work:
-- Replace the 100-row query with keyset pagination using an indexed, stable sort key.
-- Add tests for users without Lead read/update access.
-- Add Jest tests for initial loading, search, empty state, toast behavior, and row actions.
+LWC Jest tests:
+```bash
+npm install
+npm run test:lwc
+```
+
+The Jest suite covers initial rendering, loading an additional page, and the Qualified row action. Extend it with failure states, empty search results, and rapid search changes.
+
+## 4. Further exercises
+
+- Add Lead Status and Rating filters while keeping filters server-side.
+- Add permission sets and tests for users without Lead read/update access.
+- Add an event subscriber and a test for its behavior.
+- Add a scheduled Apex class to run the batch daily.
+- Add retry handling for individual Platform Event publish failures.
